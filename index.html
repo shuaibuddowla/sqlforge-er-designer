@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SQLForge — Interactive ER Designer & Mock Generator</title>
+  <meta name="description" content="A premium, glassmorphic visual SQL entity-relationship schema designer and mock data generator. Parse DDL scripts, map relationships, and export SQL insert statements.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="index.css">
+</head>
+<body class="theme-dark">
+  <!-- Interactive Grid Workspace -->
+  <div class="workspace-container">
+    
+    <!-- Left Sidebar: Actions & Schema List -->
+    <aside class="sidebar-left glass-card">
+      <div class="brand-header">
+        <div class="brand-logo">
+          <div class="logo-grid">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <span class="brand-title">SQLForge</span>
+        </div>
+        <p class="brand-tagline">Visual ER Schema & Mock Lab</p>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="action-section">
+        <h3>Workspace Controls</h3>
+        <button id="btn-add-table" class="primary-btn">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>New Table</span>
+        </button>
+        <button id="btn-import-ddl" class="secondary-btn">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span>Import DDL SQL</span>
+        </button>
+        <button id="btn-export-all" class="secondary-btn">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Export Schema / SQL</span>
+        </button>
+      </div>
+
+      <!-- Active Tables Summary List -->
+      <div class="tables-summary-section">
+        <h3>Tables list (<span id="tables-count">0</span>)</h3>
+        <ul id="tables-quick-list" class="quick-list">
+          <!-- Dynamic tables list -->
+        </ul>
+      </div>
+
+      <!-- Generator trigger -->
+      <div class="generator-trigger-section">
+        <h3>Mock Data Engine</h3>
+        <div class="engine-row">
+          <input type="number" id="mock-rows" min="1" max="500" value="50">
+          <span class="rows-label">Rows</span>
+        </div>
+        <button id="btn-generate-mock" class="accent-btn">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          <span>Generate Mock Data</span>
+        </button>
+      </div>
+      
+      <div class="sidebar-footer">
+        <p>SQLForge v1.0 • Client-side Sandbox</p>
+      </div>
+    </aside>
+
+    <!-- Infinite Canvas / Graphic Workspace -->
+    <main class="canvas-workspace" id="canvas-area">
+      <!-- SVG overlay for drawing ER connection paths -->
+      <svg class="connection-svg" id="connections-svg">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--connection-line)" />
+          </marker>
+          <marker id="crowfoot-many" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+            <path d="M 0 2 L 8 5 L 0 8 M 8 2 L 8 8" fill="none" stroke="var(--connection-line)" stroke-width="1.5" />
+          </marker>
+        </defs>
+      </svg>
+      
+      <!-- Interactive tables spawned here -->
+      <div class="tables-layer" id="tables-layer">
+        <!-- Spawns table card elements -->
+      </div>
+      
+      <div class="canvas-helper-msg" id="canvas-hint">
+        <p>Canvas empty. Click "New Table" or "Import DDL SQL" to build your database schema.</p>
+      </div>
+    </main>
+
+    <!-- Right Sidebar: Properties Editor & Export Output -->
+    <aside class="sidebar-right glass-card hidden" id="sidebar-properties">
+      <div class="sidebar-header">
+        <h2>Table Configurator</h2>
+        <button id="btn-close-properties" class="close-btn" title="Close Panel">×</button>
+      </div>
+
+      <div class="properties-container">
+        <!-- Table Name Edit -->
+        <div class="property-group">
+          <label for="edit-table-name">Table Name</label>
+          <input type="text" id="edit-table-name" placeholder="e.g. users">
+        </div>
+
+        <!-- Add Field Form -->
+        <div class="property-group border-top">
+          <h3>Add Columns</h3>
+          <form id="field-add-form" class="field-form">
+            <input type="text" id="new-field-name" placeholder="column_name" required autocomplete="off">
+            <div class="field-form-row">
+              <select id="new-field-type">
+                <option value="INT">INT</option>
+                <option value="VARCHAR">VARCHAR</option>
+                <option value="TEXT">TEXT</option>
+                <option value="BOOLEAN">BOOLEAN</option>
+                <option value="DATE">DATE</option>
+                <option value="DECIMAL">DECIMAL</option>
+                <option value="UUID">UUID</option>
+              </select>
+              <select id="new-field-mock">
+                <option value="index">Auto-Index (1,2,3...)</option>
+                <option value="name">Full Name</option>
+                <option value="email">Email Address</option>
+                <option value="date">Random Date</option>
+                <option value="uuid">UUID v4</option>
+                <option value="price">Random Price</option>
+                <option value="sentence">Text Sentence</option>
+                <option value="boolean">True / False</option>
+              </select>
+            </div>
+            
+            <div class="constraint-checkboxes">
+              <label><input type="checkbox" id="new-field-pk"> Primary Key</label>
+              <label><input type="checkbox" id="new-field-fk"> Foreign Key</label>
+            </div>
+
+            <!-- Foreign Key Configuration (Conditional) -->
+            <div id="fk-config-wrapper" class="fk-sub-form hidden">
+              <label for="new-field-fk-ref-table">References Table</label>
+              <select id="new-field-fk-ref-table">
+                <!-- Spawns tables options -->
+              </select>
+              <label for="new-field-fk-ref-field">References Column</label>
+              <select id="new-field-fk-ref-field">
+                <!-- Spawns field options -->
+              </select>
+            </div>
+
+            <button type="submit" class="primary-btn sm-btn">Add Column</button>
+          </form>
+        </div>
+
+        <!-- Columns List -->
+        <div class="property-group border-top">
+          <h3>Table Columns</h3>
+          <ul id="properties-fields-list" class="properties-fields-list">
+            <!-- Table fields rendered with edit/delete controls -->
+          </ul>
+        </div>
+
+        <!-- Delete table card completely -->
+        <div class="property-group border-top padding-top-lg">
+          <button id="btn-delete-table" class="danger-btn">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            <span>Delete Table</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Modal: Import DDL SQL -->
+  <div class="modal-overlay hidden" id="modal-import">
+    <div class="modal-card glass-card">
+      <div class="modal-header">
+        <h2>Import SQL DDL Schema</h2>
+        <button class="modal-close" id="btn-close-import">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">Paste your database creation queries (e.g. <code>CREATE TABLE</code>, column keys, references) to parse and build the ER canvas model automatically.</p>
+        <textarea id="import-sql-code" placeholder="CREATE TABLE users (
+  id INT PRIMARY KEY,
+  name VARCHAR(100),
+  email VARCHAR(100) UNIQUE
+);
+
+CREATE TABLE orders (
+  order_id INT PRIMARY KEY,
+  user_id INT REFERENCES users(id),
+  total DECIMAL(10,2)
+);"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-cancel-import" class="secondary-btn">Cancel</button>
+        <button id="btn-run-import" class="primary-btn">Parse & Generate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Export SQL & Mock Output -->
+  <div class="modal-overlay hidden" id="modal-export">
+    <div class="modal-card glass-card large-modal">
+      <div class="modal-header">
+        <h2 id="export-modal-title">Export Options</h2>
+        <button class="modal-close" id="btn-close-export">×</button>
+      </div>
+      
+      <div class="export-tabs">
+        <button class="export-tab active" data-tab="export-ddl">SQL Schema (DDL)</button>
+        <button class="export-tab" data-tab="export-mock">Mock Data (INSERTS)</button>
+        <button class="export-tab" data-tab="export-json">Mock JSON</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Export code window -->
+        <div class="code-output-container">
+          <pre><code id="export-code-block" class="hljs">-- Generated code will load here</code></pre>
+          <button id="btn-copy-code" class="copy-code-btn">Copy to Clipboard</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-download-sql" class="primary-btn">Download File</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="index.js"></script>
+</body>
+</html>
